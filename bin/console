@@ -1,0 +1,43 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+use Symfony\Component\Console\Application;
+use App\Command\ImportCsvCommand;
+use App\Service\CsvImporter;
+use App\Service\CsvReader;
+use App\Service\CsvValidator;
+use App\Database\Database;
+use Dotenv\Dotenv;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+// Load .env
+$dotenv = Dotenv::createImmutable(__DIR__ . '/../config');
+$dotenv->load();
+
+// Create database connection
+$dbConfig = [
+    'DB_HOST' => $_ENV['DB_HOST'],
+    'DB_PORT' => $_ENV['DB_PORT'] ?? 3306,
+    'DB_NAME' => $_ENV['DB_NAME'],
+    'DB_USER' => $_ENV['DB_USER'],
+    'DB_PASSWORD' => $_ENV['DB_PASSWORD'],
+];
+
+$database = new Database($dbConfig);
+
+// Create services
+$reader = new CsvReader();
+$validator = new CsvValidator();
+$importer = new CsvImporter($database, $reader, $validator);
+
+// Create Symfony console application
+$application = new Application();
+
+$application->addCommands([
+    new ImportCsvCommand($importer),
+]);
+
+// Run application
+$application->run();
